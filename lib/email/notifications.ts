@@ -1,4 +1,4 @@
-import { sendEmail, getStaffNotifyEmail, isResendConfigured } from "@/lib/email/resend";
+import { sendEmail, getStaffNotifyEmails, isResendConfigured } from "@/lib/email/resend";
 
 export type StaffNotifyResult = { ok: true; id?: string } | { ok: false; error: string };
 
@@ -21,7 +21,7 @@ export async function notifyStaffContactEnquiry(payload: {
   }
 
   return sendEmail({
-    to: getStaffNotifyEmail(),
+    to: getStaffNotifyEmails(),
     replyTo: payload.email,
     subject: `New website enquiry from ${payload.fullName}`,
     html: wrapHtml(`
@@ -30,6 +30,7 @@ export async function notifyStaffContactEnquiry(payload: {
       <p><strong>Email:</strong> ${escapeHtml(payload.email)}</p>
       <p><strong>Phone:</strong> ${escapeHtml(payload.phone)}</p>
       <p><strong>Topics:</strong> ${escapeHtml(payload.topics.join(", ") || "None selected")}</p>
+      <p style="margin-top:16px"><a href="https://www.asbrokers.co.za/crm">Open CRM</a></p>
     `),
   });
 }
@@ -65,7 +66,7 @@ export async function notifyStaffNewsletterSignup(email: string): Promise<StaffN
   }
 
   return sendEmail({
-    to: getStaffNotifyEmail(),
+    to: getStaffNotifyEmails(),
     replyTo: email,
     subject: "New newsletter signup",
     html: wrapHtml(`<p><strong>Email:</strong> ${escapeHtml(email)}</p>`),
@@ -89,10 +90,14 @@ export async function notifyStaffLead(
   const replyTo = fields.email ?? fields.Email;
 
   return sendEmail({
-    to: getStaffNotifyEmail(),
+    to: getStaffNotifyEmails(),
     replyTo,
     subject: `New lead: ${source}`,
-    html: wrapHtml(`<h2 style="margin:0 0 12px">${escapeHtml(source)}</h2>${rows}`),
+    html: wrapHtml(`
+      <h2 style="margin:0 0 12px">${escapeHtml(source)}</h2>
+      ${rows}
+      <p style="margin-top:16px"><a href="https://www.asbrokers.co.za/crm">Open CRM</a></p>
+    `),
   });
 }
 

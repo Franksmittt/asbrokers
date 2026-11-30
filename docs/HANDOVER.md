@@ -29,7 +29,7 @@ QA evidence: `docs/QA-VERIFICATION-SUMMARY.md`. Albert calculator audits: `docs/
 Critical:
 
 - `DATABASE_URL` — Postgres (forms, CRM, Studio posts)
-- `RESEND_API_KEY`, `RESEND_FROM`, `RESEND_NOTIFY_EMAIL`
+- `RESEND_API_KEY`, `RESEND_FROM`, `RESEND_NOTIFY_EMAIL` (comma-separated staff lead alerts; default petro + monique + albert)
 - `GOOGLE_GENERATIVE_AI_API_KEY` — `/chat` + RAG (not OpenAI)
 - `CLIENT_STUDIO_PASSWORD`, `CLIENT_STUDIO_SESSION_SECRET`
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`

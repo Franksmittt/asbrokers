@@ -15,17 +15,45 @@ export function isResendConfigured(): boolean {
 /** Verified sender on asbrokers.co.za, override with RESEND_FROM on Vercel. */
 export const DEFAULT_RESEND_FROM = "AS Brokers <albert@asbrokers.co.za>";
 
-/** Staff inbox for form/lead alerts, override with RESEND_NOTIFY_EMAIL on Vercel. */
-export const DEFAULT_STAFF_NOTIFY_EMAIL = "albert@asbrokers.co.za";
+/**
+ * Staff inboxes for form/lead alerts.
+ * Override with comma-separated RESEND_NOTIFY_EMAIL on Vercel.
+ */
+export const DEFAULT_STAFF_NOTIFY_EMAILS = [
+  "petro@asbrokers.co.za",
+  "monique@asbrokers.co.za",
+  "albert@asbrokers.co.za",
+] as const;
+
+/** @deprecated Prefer DEFAULT_STAFF_NOTIFY_EMAILS — kept for older imports. */
+export const DEFAULT_STAFF_NOTIFY_EMAIL = DEFAULT_STAFF_NOTIFY_EMAILS[2];
 
 export function getResendFromAddress(): string {
   return process.env.RESEND_FROM?.trim() || DEFAULT_RESEND_FROM;
 }
 
+function parseNotifyEmails(raw: string | undefined): string[] {
+  if (!raw?.trim()) return [];
+  return [
+    ...new Set(
+      raw
+        .split(/[,;\s]+/)
+        .map((part) => part.trim().toLowerCase())
+        .filter((part) => part.includes("@"))
+    ),
+  ];
+}
+
+/** Recipients for every new website/CRM lead alert. */
+export function getStaffNotifyEmails(): string[] {
+  const configured = parseNotifyEmails(process.env.RESEND_NOTIFY_EMAIL);
+  if (configured.length > 0) return configured;
+  return [...DEFAULT_STAFF_NOTIFY_EMAILS];
+}
+
+/** First staff notify address (compat for single-recipient call sites). */
 export function getStaffNotifyEmail(): string {
-  const configured = process.env.RESEND_NOTIFY_EMAIL?.trim();
-  if (configured && configured.includes("@")) return configured;
-  return DEFAULT_STAFF_NOTIFY_EMAIL;
+  return getStaffNotifyEmails()[0] ?? DEFAULT_STAFF_NOTIFY_EMAIL;
 }
 
 export async function sendEmail(input: SendEmailInput): Promise<{ ok: true; id?: string } | { ok: false; error: string }> {

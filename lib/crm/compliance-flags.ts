@@ -67,6 +67,25 @@ export function getLeadComplianceFlags(lead: CrmLead): ComplianceFlag[] {
     });
   }
 
+  const submissionFlags = lead.submission?.riskFlags ?? [];
+  for (const flag of submissionFlags) {
+    if (!flag.message) continue;
+    if (flags.some((f) => f.code === flag.code)) continue;
+    flags.push({
+      severity: flag.severity === "high" ? "high" : "medium",
+      code: flag.code,
+      message: flag.message,
+    });
+  }
+
+  if (lead.emailVerified === false) {
+    flags.push({
+      severity: "medium",
+      code: "email_unverified",
+      message: "Submitter has not confirmed their email via the verification link yet.",
+    });
+  }
+
   return flags;
 }
 

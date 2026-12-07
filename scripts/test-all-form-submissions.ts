@@ -60,6 +60,11 @@ async function main() {
     fd.set("email", email);
     fd.set("phone", "0821234567");
     fd.set("topics", JSON.stringify(["everest", "estate"]));
+    fd.set(
+      "message",
+      "Please review my retirement and estate planning needs for a Krugersdorp household."
+    );
+    fd.set("formStartedAt", String(Date.now() - 10_000));
     fd.set("consent", "true");
     const state = await submitContactEnquiry({ success: false }, fd);
     const crm = await verifyCrmLead("contact_form", email);

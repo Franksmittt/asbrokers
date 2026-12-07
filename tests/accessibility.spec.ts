@@ -94,6 +94,7 @@ test.describe("Keyboard & form semantics", () => {
     await expect(page.getByLabel(/full name/i)).toBeVisible();
     await expect(page.getByLabel(/^phone/i)).toBeVisible();
     await expect(page.locator("#email")).toBeVisible();
+    await expect(page.getByLabel(/what assistance do you need/i)).toBeVisible();
     await expect(page.getByRole("button", { name: /what would you like to discuss/i })).toBeVisible();
   });
 });

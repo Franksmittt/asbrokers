@@ -49,6 +49,7 @@ export function ContactEnquiryForm() {
     defaultContactTopicsFromSource(source)
   );
   const [topicsOpen, setTopicsOpen] = useState(false);
+  const [formStartedAt] = useState(() => Date.now());
   const topicsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -74,8 +75,9 @@ export function ContactEnquiryForm() {
       <div className="border border-[#E5E5E5] bg-[#F7F6F3] p-8 text-center">
         <h3 className="mb-2 font-serif text-2xl font-semibold text-shark">Request received</h3>
         <p className="mb-6 text-sm leading-relaxed text-stone-600">
-          We&apos;ll review your enquiry personally and get back to you by phone or WhatsApp. Not a call
-          centre.
+          We&apos;ll review your enquiry personally and get back to you by phone or WhatsApp. Please
+          confirm your email via the link we just sent — it helps us verify legitimate enquiries. Not a
+          call centre.
         </p>
         <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
           <a
@@ -101,6 +103,7 @@ export function ContactEnquiryForm() {
     <form action={formAction} className="space-y-6">
       <input type="hidden" name="topics" value={JSON.stringify(selectedTopics)} />
       <input type="hidden" name="source" value={source} />
+      <input type="hidden" name="formStartedAt" value={String(formStartedAt)} />
 
       <div>
         <label htmlFor="fullName" className={labelClass}>
@@ -131,12 +134,19 @@ export function ContactEnquiryForm() {
           id="phone"
           name="phone"
           type="tel"
-          placeholder="Phone number"
+          inputMode="tel"
+          autoComplete="tel"
+          placeholder="e.g. 082 123 4567 or +1 314…"
           className={inputClass}
           disabled={isPending}
           aria-invalid={!!state.fieldErrors?.phone}
-          aria-describedby={state.fieldErrors?.phone ? "phone-error" : undefined}
+          aria-describedby={
+            state.fieldErrors?.phone ? "phone-error phone-hint" : "phone-hint"
+          }
         />
+        <p id="phone-hint" className="mt-1 text-xs text-stone-500">
+          South African or international numbers welcome — include the country code if outside SA.
+        </p>
         {state.fieldErrors?.phone?.[0] && (
           <p id="phone-error" className="mt-1 text-sm text-amber-700">
             {state.fieldErrors.phone[0]}
@@ -252,9 +262,35 @@ export function ContactEnquiryForm() {
               </option>
             ))}
             <option value="Other Gauteng">Other Gauteng</option>
+            <option value="Outside South Africa">Outside South Africa</option>
           </select>
         </div>
       ) : null}
+
+      <div>
+        <label htmlFor="message" className={labelClass}>
+          What assistance do you need? *
+        </label>
+        <textarea
+          id="message"
+          name="message"
+          rows={4}
+          placeholder="Briefly describe your situation and what you need help with."
+          className={inputClass}
+          disabled={isPending}
+          maxLength={800}
+          aria-invalid={!!state.fieldErrors?.message}
+          aria-describedby={state.fieldErrors?.message ? "message-error message-hint" : "message-hint"}
+        />
+        <p id="message-hint" className="mt-1 text-xs text-stone-500">
+          Required — a short note helps us prepare and screens incomplete spam submissions.
+        </p>
+        {state.fieldErrors?.message?.[0] && (
+          <p id="message-error" className="mt-1 text-sm text-amber-700">
+            {state.fieldErrors.message[0]}
+          </p>
+        )}
+      </div>
 
       <div>
         <label htmlFor="consent" className="group flex cursor-pointer items-start gap-3">

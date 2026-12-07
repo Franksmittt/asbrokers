@@ -2,13 +2,31 @@
 
 import { contactFormSchema } from "@/lib/validations/schema";
 import type { ContactActionState } from "@/lib/validations/schema";
-import { notifyStaffContactEnquiry } from "@/lib/email/notifications";
+import {
+  notifyStaffContactEnquiry,
+  sendEnquiryEmailVerification,
+} from "@/lib/email/notifications";
 import { contactLeadScore, serviceCategoryFromContactTopics } from "@/lib/crm/contact-lead";
 import { insertCrmLead } from "@/lib/crm/insert-lead";
 import { getLeadAttribution } from "@/lib/crm/lead-attribution";
+import {
+  buildEnquirySubmissionMeta,
+  isSuspiciouslyFastSubmission,
+} from "@/lib/crm/enquiry-risk";
+import { consumeEnquiryRateLimit } from "@/lib/crm/enquiry-rate-limit";
+import {
+  buildEnquiryVerifyUrl,
+  createEnquiryVerifyToken,
+} from "@/lib/crm/enquiry-verification";
+import { getRequestGeo } from "@/lib/request-geo";
+import { normalizeEnquiryPhone } from "@/lib/validations/phone";
+import { getAuthRedirectOrigin } from "@/lib/auth-redirect-origin";
 
 const SUBMIT_ERROR =
   "We could not send your enquiry right now. Please try again or WhatsApp us on +27 66 227 6044.";
+
+const RATE_LIMIT_MESSAGE =
+  "Too many enquiries from this browser. Please wait a while, or WhatsApp us on +27 66 227 6044.";
 
 function formDataToObject(formData: FormData): Record<string, unknown> {
   const topicsRaw = formData.get("topics");
@@ -29,9 +47,11 @@ function formDataToObject(formData: FormData): Record<string, unknown> {
     phone: formData.get("phone") ?? "",
     email: formData.get("email") ?? "",
     topics,
+    message: formData.get("message") ?? "",
     area: String(formData.get("area") ?? "").trim() || undefined,
     consent: consent === "true" || consent === "on",
     website: formData.get("website") ?? "",
+    formStartedAt: formData.get("formStartedAt") ?? "",
   };
 }
 
@@ -60,11 +80,29 @@ export async function submitContactEnquiry(
       ? String(formData.get("source")).slice(0, 120)
       : "";
 
+  // Honeypot: silent success (bots think it worked).
   if (payload.website && String(payload.website).length > 0) {
     return { success: true, message: "Thank you. We'll be in touch." };
   }
 
+  // Timing trap: too-fast submits look automated — silent success, no CRM write.
+  if (isSuspiciouslyFastSubmission(payload.formStartedAt)) {
+    return { success: true, message: "Thank you. We'll be in touch." };
+  }
+
+  const geo = await getRequestGeo();
+  const rate = await consumeEnquiryRateLimit(geo.ip);
+  if (!rate.allowed) {
+    return { success: false, message: RATE_LIMIT_MESSAGE };
+  }
+
+  const phone = normalizeEnquiryPhone(payload.phone);
   const attribution = await getLeadAttribution();
+  const submission = buildEnquirySubmissionMeta({
+    geo,
+    phone,
+    emailVerified: false,
+  });
 
   const crmLeadId = await insertCrmLead({
     sourceFunnel: "contact_form",
@@ -73,9 +111,12 @@ export async function submitContactEnquiry(
     rawPayload: {
       name: payload.fullName,
       email: payload.email,
-      phone: payload.phone,
-      intent: payload.topics.length ? payload.topics.join(", ") : "General enquiry",
+      phone,
+      intent: payload.message,
       topics: payload.topics,
+      message: payload.message,
+      emailVerified: false,
+      submission,
       ...(payload.area ? { area: payload.area } : {}),
       ...(sourceAttr ? { source: sourceAttr } : {}),
       ...(attribution ? { attribution } : {}),
@@ -85,9 +126,28 @@ export async function submitContactEnquiry(
   const emailResult = await notifyStaffContactEnquiry({
     fullName: payload.fullName,
     email: payload.email,
-    phone: payload.phone,
+    phone,
     topics: payload.topics,
+    message: payload.message,
+    submission,
+    crmLeadId,
   });
+
+  if (crmLeadId) {
+    try {
+      const origin = await getAuthRedirectOrigin();
+      const token = createEnquiryVerifyToken(crmLeadId, payload.email);
+      await sendEnquiryEmailVerification({
+        fullName: payload.fullName,
+        email: payload.email,
+        verifyUrl: buildEnquiryVerifyUrl(token, origin),
+      });
+    } catch (error) {
+      if (process.env.NODE_ENV === "development") {
+        console.error("[Contact] verify email failed:", error);
+      }
+    }
+  }
 
   if (!emailResult.ok) {
     if (process.env.NODE_ENV === "development") {

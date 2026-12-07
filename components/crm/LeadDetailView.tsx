@@ -226,6 +226,13 @@ export function LeadDetailView({
               Contact
             </p>
             <p className="mt-2 text-sm text-[#52525b]">{lead.email}</p>
+            {lead.emailVerified === true ? (
+              <p className="mt-1 text-[11px] font-medium text-[#006B6B]">Email confirmed</p>
+            ) : lead.emailVerified === false ? (
+              <p className="mt-1 text-[11px] font-medium text-amber-800">
+                Email not confirmed yet
+              </p>
+            ) : null}
             <p className="text-sm text-[#52525b]">{lead.phone}</p>
             {lead.company ? (
               <p className="mt-2 text-xs text-[#71717a]">{lead.company}</p>
@@ -243,10 +250,47 @@ export function LeadDetailView({
               Intent
             </p>
             <p className="mt-2 text-sm leading-relaxed text-[#52525b]">{lead.intent}</p>
+            {lead.message && lead.message !== lead.intent ? (
+              <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-[#52525b]">
+                {lead.message}
+              </p>
+            ) : null}
             {lead.capitalHint ? (
               <p className="mt-3 text-xs font-medium text-supernova-gold">{lead.capitalHint}</p>
             ) : null}
           </section>
+
+          {lead.submission ? (
+            <section className="rim-light rounded-[2rem] p-5">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-[#71717a]">
+                Submission origin
+              </p>
+              <dl className="mt-2 space-y-1 text-sm text-[#52525b]">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-[#71717a]">Country</dt>
+                  <dd>{lead.submission.country ?? "Unknown"}</dd>
+                </div>
+                {(lead.submission.city || lead.submission.region) && (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-[#71717a]">Location</dt>
+                    <dd>
+                      {[lead.submission.city, lead.submission.region].filter(Boolean).join(", ")}
+                    </dd>
+                  </div>
+                )}
+                <div className="flex justify-between gap-3">
+                  <dt className="text-[#71717a]">IP</dt>
+                  <dd className="font-mono text-xs">{lead.submission.ip ?? "Unknown"}</dd>
+                </div>
+                {lead.submission.timezone ? (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-[#71717a]">Timezone</dt>
+                    <dd>{lead.submission.timezone}</dd>
+                  </div>
+                ) : null}
+              </dl>
+            </section>
+          ) : null}
 
           <section className="rim-light rounded-[2rem] p-5 sm:col-span-2 lg:col-span-1">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-[#71717a]">

@@ -97,6 +97,44 @@ export function mapDbLeadToCrmLead(row: typeof crmLeads.$inferSelect): CrmLead {
     createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : undefined,
     wonAt: typeof payload.wonAt === "string" ? payload.wonAt : undefined,
     campaignId: typeof payload.campaignId === "string" ? payload.campaignId : undefined,
+    message: typeof payload.message === "string" ? payload.message : undefined,
+    emailVerified:
+      typeof payload.emailVerified === "boolean" ? payload.emailVerified : undefined,
+    submission: parseSubmissionMeta(payload.submission),
+  };
+}
+
+function parseSubmissionMeta(value: unknown): CrmLead["submission"] {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const row = value as Record<string, unknown>;
+  const riskFlags = Array.isArray(row.riskFlags)
+    ? row.riskFlags
+        .filter((flag): flag is Record<string, unknown> => !!flag && typeof flag === "object")
+        .map((flag) => ({
+          code: typeof flag.code === "string" ? flag.code : "unknown",
+          severity: flag.severity === "high" ? ("high" as const) : ("medium" as const),
+          message: typeof flag.message === "string" ? flag.message : "",
+        }))
+        .filter((flag) => flag.message)
+    : undefined;
+
+  return {
+    ip: typeof row.ip === "string" ? row.ip : row.ip === null ? null : undefined,
+    country:
+      typeof row.country === "string" ? row.country : row.country === null ? null : undefined,
+    city: typeof row.city === "string" ? row.city : row.city === null ? null : undefined,
+    region:
+      typeof row.region === "string" ? row.region : row.region === null ? null : undefined,
+    timezone:
+      typeof row.timezone === "string"
+        ? row.timezone
+        : row.timezone === null
+          ? null
+          : undefined,
+    capturedAt: typeof row.capturedAt === "string" ? row.capturedAt : undefined,
+    emailVerified:
+      typeof row.emailVerified === "boolean" ? row.emailVerified : undefined,
+    riskFlags,
   };
 }
 

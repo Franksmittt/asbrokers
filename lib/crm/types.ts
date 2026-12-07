@@ -64,6 +64,25 @@ export type CrmLead = {
   createdAt?: string;
   wonAt?: string;
   campaignId?: string;
+  /** Free-text assistance note from the contact form. */
+  message?: string;
+  /** Whether the submitter confirmed ownership of the email address. */
+  emailVerified?: boolean;
+  /** Network / fraud-review metadata captured at submit time. */
+  submission?: {
+    ip?: string | null;
+    country?: string | null;
+    city?: string | null;
+    region?: string | null;
+    timezone?: string | null;
+    capturedAt?: string;
+    emailVerified?: boolean;
+    riskFlags?: Array<{
+      code: string;
+      severity: "high" | "medium";
+      message: string;
+    }>;
+  };
 };
 
 export type CrmGlobalNote = {

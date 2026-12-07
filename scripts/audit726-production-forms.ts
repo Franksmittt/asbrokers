@@ -53,6 +53,10 @@ async function testContactForm(page: Page): Promise<FormResult> {
     await page.fill("#fullName", `CRM TEST Contact ${RUN_ID}`);
     await page.fill("#phone", "0821234567");
     await page.fill("#email", `contact-${RUN_ID}@test.asbrokers.co.za`);
+    await page.fill(
+      "#message",
+      "Please review my insurance and planning enquiry for a production form audit."
+    );
 
     await page.click("#discussion-topics");
     await page.waitForTimeout(300);

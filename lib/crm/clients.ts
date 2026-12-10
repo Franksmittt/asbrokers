@@ -2,6 +2,7 @@ import "server-only";
 
 import { eq } from "drizzle-orm";
 
+import { ensureCrmClientsSchemaBestEffort } from "@/lib/crm/clients-schema";
 import { mapDbLeadToCrmLead } from "@/lib/crm/map-lead";
 import type { CrmClient, ServiceCategory } from "@/lib/crm/types";
 import { crmClients, crmLeads, getDb, type CrmClientRow } from "@/lib/db";
@@ -47,6 +48,7 @@ export function mapDbClientRow(row: CrmClientRow): CrmClient {
 export async function upsertClientFromLead(leadId: string): Promise<CrmClient | null> {
   const db = getDb();
   if (!db) return null;
+  await ensureCrmClientsSchemaBestEffort(db);
 
   const [leadRow] = await db.select().from(crmLeads).where(eq(crmLeads.id, leadId)).limit(1);
   if (!leadRow) return null;
@@ -95,6 +97,7 @@ export async function upsertClientFromLead(leadId: string): Promise<CrmClient | 
 export async function findClientByLeadId(leadId: string): Promise<CrmClient | null> {
   const db = getDb();
   if (!db) return null;
+  await ensureCrmClientsSchemaBestEffort(db);
   const [row] = await db
     .select()
     .from(crmClients)
@@ -110,6 +113,7 @@ export async function findClientByLeadId(leadId: string): Promise<CrmClient | nu
 export async function backfillClientsFromWonLeads(): Promise<number> {
   const db = getDb();
   if (!db) return 0;
+  await ensureCrmClientsSchemaBestEffort(db);
 
   const won = await db.select({ id: crmLeads.id }).from(crmLeads).where(eq(crmLeads.pipelineStatus, "won"));
   if (won.length === 0) return 0;

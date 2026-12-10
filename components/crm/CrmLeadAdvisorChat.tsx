@@ -126,8 +126,8 @@ export function CrmLeadAdvisorChat() {
               <div
                 className={
                   msg.role === "user"
-                    ? "ml-8 rounded-xl bg-[#1a1a1a] px-3 py-2 text-sm text-[#1D1D1F]"
-                    : "mr-4 rounded-xl border border-[#A7F3D0] bg-[#0f1a14] px-3 py-2 text-sm leading-relaxed text-[#1D1D1F]"
+                    ? "ml-8 rounded-xl bg-[#E8F3F3] px-3 py-2 text-sm text-[#1D1D1F]"
+                    : "mr-4 rounded-xl border border-[#A7F3D0] bg-white px-3 py-2 text-sm leading-relaxed text-[#1D1D1F]"
                 }
               >
                 {msg.role === "assistant" ? renderAnswer(msg.text) : msg.text}

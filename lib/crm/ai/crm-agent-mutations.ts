@@ -6,12 +6,16 @@ import { z } from "zod";
 
 import {
   addTask,
+  convertLeadToClient,
+  getClients,
   getLeadById,
   getTasks,
   updateLeadStatus,
 } from "@/app/actions/crm";
 import { sendWhatsAppMessage } from "@/app/actions/whatsapp";
 import { mergeLeadRawPayload } from "@/lib/crm/lead-metadata";
+import { getNeedsAttention } from "@/lib/crm/needs-attention";
+import { formatNeedsAttentionForAi } from "@/lib/crm/needs-attention-format";
 import {
   CRM_TEAM_MEMBERS,
   getTeamMember,
@@ -294,4 +298,39 @@ export function suggestDelegationForLead(lead: {
     return `${lead.name} is retirement/Everest, Albert or senior advisor follow-up recommended.`;
   }
   return `Review ${lead.name} and assign to the best-fit advisor from the roster.`;
+}
+
+export async function agentListOutstandingWork(userId: string): Promise<AgentActionResult> {
+  const items = await getNeedsAttention({ userId, canViewAll: true });
+  return {
+    ok: true,
+    message: formatNeedsAttentionForAi(items),
+  };
+}
+
+export async function agentListClients(): Promise<AgentActionResult> {
+  const clients = await getClients();
+  if (clients.length === 0) {
+    return { ok: true, message: "No converted clients yet." };
+  }
+  const lines = clients.slice(0, 40).map(
+    (c) =>
+      `[${c.id}] ${c.name} | ${c.service_category} | AUM R${c.aum} | advisor=${c.assignedAdvisorId || "unassigned"}${c.convertedFromLeadId ? ` | fromLead=${c.convertedFromLeadId}` : ""}`
+  );
+  return { ok: true, message: lines.join("\n") };
+}
+
+export async function agentConvertLeadToClient(leadId: string): Promise<AgentActionResult> {
+  const result = await convertLeadToClient(leadId);
+  if (!result.ok) {
+    return { ok: false, message: result.error ?? "Could not convert lead." };
+  }
+  revalidateCrm();
+  revalidatePath("/crm/clients");
+  return {
+    ok: true,
+    message: result.clientId
+      ? `Converted lead to client ${result.clientId}.`
+      : "Converted lead to client.",
+  };
 }

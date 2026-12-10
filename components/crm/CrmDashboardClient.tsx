@@ -78,6 +78,26 @@ export function CrmDashboardClient() {
         </ul>
       </section>
 
+      <section
+        aria-label="Needs attention"
+        className="rounded-2xl border border-[#E5E5E5] bg-[#FAFFFE] p-5 shadow-sm sm:p-6"
+      >
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold tracking-tight text-[#1D1D1F]">Needs attention</h2>
+            <p className="mt-1 text-sm text-[#71717a]">
+              Overdue tasks, due reminders, and flagged enquiries — your daily command queue.
+            </p>
+          </div>
+          <Link
+            href="/crm/attention"
+            className="rounded-xl bg-[#006B6B] px-3.5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+          >
+            Open queue
+          </Link>
+        </div>
+      </section>
+
       <section aria-label="Leads" className="rounded-2xl border border-[#E5E5E5] bg-white p-5 shadow-sm sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>

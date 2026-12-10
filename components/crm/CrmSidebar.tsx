@@ -59,9 +59,11 @@ const PRIMARY_NAV = [
 ] as const;
 
 const LEADS_NAV = [
+  { href: "/crm/attention", label: "Needs attention", icon: LayoutDashboard, exact: false },
   { href: "/crm/leads", label: "Leads", icon: Users, exact: false },
   { href: "/crm/expired-leads", label: "Expired", icon: Users, exact: false },
   { href: "/crm/clients", label: "Clients", icon: Users, exact: false },
+  { href: "/crm/tasks", label: "Tasks", icon: FileText, exact: false },
   { href: "/crm/whatsapp", label: "WhatsApp", icon: MessageCircle, exact: false },
 ] as const;
 

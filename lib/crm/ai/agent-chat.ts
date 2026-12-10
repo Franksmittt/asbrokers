@@ -9,8 +9,11 @@ import { SERVICE_LABELS } from "@/lib/crm/types";
 
 import { CRM_AI_SYSTEM_BASE, crmGeminiModel, isGeminiConfigured } from "./client";
 import {
+  agentConvertLeadToClient,
   agentCreateTask,
   agentDelegateLead,
+  agentListClients,
+  agentListOutstandingWork,
   agentMoveLeadStatus,
   agentRescheduleReminder,
   agentRescheduleTask,
@@ -43,12 +46,17 @@ export async function runAlbertCrmAgent(
     clients: number;
     conversionRate: number;
     byStatus: Record<string, number>;
+  },
+  options?: {
+    outstandingSnapshot?: string;
+    albertUserId?: string;
   }
 ): Promise<AlbertAgentChatResult | null> {
   if (!isGeminiConfigured()) return null;
 
   const schedule = await getAgentScheduleSnapshot();
   const actionsTaken: string[] = [];
+  const albertUserId = options?.albertUserId ?? "";
 
   const leadStatusEnum = z.enum([
     "new",
@@ -65,7 +73,11 @@ export async function runAlbertCrmAgent(
 
 You are Albert Schuurman's personal CRM executive assistant on the dashboard.
 You CAN take real actions when Albert asks, use tools to move Kanban stages, delegate leads,
-create tasks, reschedule calls, and send WhatsApp messages.
+create tasks, reschedule calls, convert won leads to durable clients, list outstanding work,
+list clients, and send WhatsApp messages.
+
+When Albert asks "what needs attention" or similar, call listOutstandingWork first.
+There is no Slack — this CRM queue is the accountability system.
 
 Delegation guidance:
 - Business insurance, commercial, estate, life personal → Johnny Farinha (johnny)
@@ -87,12 +99,46 @@ Pipeline stats:
 - Win rate: ${stats.conversionRate}%
 - By status: ${JSON.stringify(stats.byStatus)}
 
+Needs attention (snapshot):
+${options?.outstandingSnapshot || "(call listOutstandingWork for live queue)"}
+
 Leads (use exact id in brackets for tools):
 ${pipelineSnapshot(leads) || "No leads yet."}
 
 Schedule (for rescheduling calls):
 ${schedule}`,
     tools: {
+      listOutstandingWork: tool({
+        description:
+          "List overdue tasks, due reminders, new enquiries, and risk-flagged leads that need attention.",
+        inputSchema: z.object({}),
+        execute: async () => {
+          const result = await agentListOutstandingWork(albertUserId);
+          if (result.ok) actionsTaken.push("Reviewed needs-attention queue.");
+          return result;
+        },
+      }),
+      listClients: tool({
+        description: "List converted client records from the crm_clients table.",
+        inputSchema: z.object({}),
+        execute: async () => {
+          const result = await agentListClients();
+          if (result.ok) actionsTaken.push("Listed clients.");
+          return result;
+        },
+      }),
+      convertLeadToClient: tool({
+        description:
+          "Convert a pipeline lead into a durable client record (marks won if needed).",
+        inputSchema: z.object({
+          leadId: z.string().uuid(),
+        }),
+        execute: async ({ leadId }) => {
+          const result = await agentConvertLeadToClient(leadId);
+          if (result.ok) actionsTaken.push(result.message);
+          return result;
+        },
+      }),
       moveLeadStatus: tool({
         description: "Move a lead to a new Kanban pipeline stage.",
         inputSchema: z.object({

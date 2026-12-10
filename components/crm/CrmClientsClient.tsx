@@ -11,7 +11,10 @@ export function CrmClientsClient({ clients }: { clients: CrmClient[] }) {
     <div className="mx-auto max-w-5xl space-y-6">
       <header>
         <h1 className="font-serif text-3xl font-semibold tracking-tight text-[#1D1D1F]">Clients</h1>
-        <p className="mt-2 text-sm text-[#52525b]">Converted relationships</p>
+        <p className="mt-2 text-sm text-[#52525b]">
+          Durable client records (converted from won leads). Mark a lead won or use Convert to
+          client.
+        </p>
       </header>
       <div className="grid gap-4 sm:grid-cols-2">
         {clients.length === 0 ? (

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState, useTransition } from "react"
 
 import { CorrespondenceSentimentBar } from "@/components/crm/CorrespondenceSentimentBar";
 import { ComplianceFlagBadge } from "@/components/crm/ComplianceFlagBadge";
+import { ConvertLeadToClientButton } from "@/components/crm/ConvertLeadToClientButton";
 import { LeadPreMeetingBrief } from "@/components/crm/LeadPreMeetingBrief";
 import { sendWhatsAppMessage } from "@/app/actions/whatsapp";
 import { tagLeadArea } from "@/app/actions/crm-goals";
@@ -126,6 +127,7 @@ export type LeadDetailViewProps = {
   reminders: CrmReminder[];
   tasks: CrmTask[];
   staffName: string;
+  existingClientId?: string | null;
 };
 
 export function LeadDetailView({
@@ -134,6 +136,7 @@ export function LeadDetailView({
   reminders,
   tasks,
   staffName,
+  existingClientId,
 }: LeadDetailViewProps) {
   const router = useRouter();
   const { addReminder, canUseAi } = useCrm();
@@ -210,6 +213,12 @@ export function LeadDetailView({
           <p className="text-xs font-medium uppercase tracking-wider text-[#71717a]">Lead</p>
           <h1 className="mt-1 text-2xl font-bold text-[#1D1D1F]">{lead.name}</h1>
           <p className="mt-2 text-sm text-[#006B6B]">{formatLeadStatus(lead.status)}</p>
+          <div className="mt-5">
+            <ConvertLeadToClientButton
+              leadId={lead.id}
+              existingClientId={existingClientId}
+            />
+          </div>
         </section>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">

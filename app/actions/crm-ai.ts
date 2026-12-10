@@ -2,11 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 
-import { getLeads, getLeadDetails } from "@/app/actions/crm";
+import { getClients, getLeads, getLeadDetails } from "@/app/actions/crm";
 import { canUseCrmAi } from "@/lib/crm/ai-access";
 import { logCrmAiAction } from "@/lib/crm/ai/audit";
 import { runAlbertCrmAgent } from "@/lib/crm/ai/agent-chat";
 import { isGeminiConfigured } from "@/lib/crm/ai/client";
+import { getNeedsAttention } from "@/lib/crm/needs-attention";
+import { formatNeedsAttentionForAi } from "@/lib/crm/needs-attention-format";
 import {
   analyzeThreadSentiment,
   generateCrmMorningBrief,
@@ -358,20 +360,33 @@ export async function askCrmDashboardQuestion(
 
   try {
     const leads = await getLeads();
-    const stats = getCrmStatsFromLeads(leads, 0, leads.filter((l) => l.status === "won").length);
+    const clients = await getClients();
+    const outstanding = await getNeedsAttention({
+      userId: access.user.id,
+      canViewAll: true,
+    });
+    const stats = getCrmStatsFromLeads(leads, clients.length, clients.length);
     const activePipeline =
       stats.byStatus.new +
       stats.byStatus.contacted +
       stats.byStatus.qualified +
       stats.byStatus.proposal;
 
-    const result = await runAlbertCrmAgent(parsed.data.question, leads, {
-      totalLeads: stats.totalLeads,
-      activePipeline,
-      clients: stats.clients,
-      conversionRate: computeConversionRate(leads),
-      byStatus: stats.byStatus as Record<string, number>,
-    });
+    const result = await runAlbertCrmAgent(
+      parsed.data.question,
+      leads,
+      {
+        totalLeads: stats.totalLeads,
+        activePipeline,
+        clients: clients.length,
+        conversionRate: computeConversionRate(leads),
+        byStatus: stats.byStatus as Record<string, number>,
+      },
+      {
+        outstandingSnapshot: formatNeedsAttentionForAi(outstanding),
+        albertUserId: access.user.id,
+      }
+    );
 
     if (!result) {
       return { ok: false, error: "Could not generate an answer." };
@@ -385,6 +400,8 @@ export async function askCrmDashboardQuestion(
 
     revalidatePath("/crm");
     revalidatePath("/crm/kanban");
+    revalidatePath("/crm/attention");
+    revalidatePath("/crm/clients");
 
     return {
       ok: true,

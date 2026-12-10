@@ -9,6 +9,7 @@ import {
   mapDbClientRow,
   upsertClientFromLead,
 } from "@/lib/crm/clients";
+import { ensureCrmClientsSchemaBestEffort } from "@/lib/crm/clients-schema";
 import {
   mapDbCorrespondence,
   mapDbGlobalNote,
@@ -242,6 +243,8 @@ export async function getClients(): Promise<CrmClient[]> {
   }
 
   return withCrmDb("getClients", [], async () => {
+    await ensureCrmClientsSchemaBestEffort(db);
+
     // Existing won leads become durable clients (idempotent).
     try {
       await backfillClientsFromWonLeads();
@@ -273,6 +276,7 @@ export async function getClientById(clientId: string): Promise<CrmClient | null>
   }
 
   return withCrmDb("getClientById", null, async () => {
+    await ensureCrmClientsSchemaBestEffort(db);
     const [row] = await db
       .select()
       .from(crmClients)

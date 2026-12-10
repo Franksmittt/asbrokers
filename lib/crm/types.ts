@@ -109,6 +109,20 @@ export type CrmClient = {
   aum: number;
   assignedAdvisorId: string;
   convertedFromLeadId?: string;
+  status?: "active" | "inactive";
+  notes?: string;
+  area?: string;
+  convertedAt?: string;
+};
+
+export type NeedsAttentionItem = {
+  id: string;
+  kind: "overdue_task" | "due_reminder" | "new_lead" | "risk_lead" | "unverified_email";
+  severity: "high" | "medium";
+  title: string;
+  detail: string;
+  href: string;
+  dueAt?: string;
 };
 
 export type CrmCorrespondence = {

@@ -4,13 +4,19 @@ import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import {
+  backfillClientsFromWonLeads,
+  findClientByLeadId,
+  mapDbClientRow,
+  upsertClientFromLead,
+} from "@/lib/crm/clients";
+import {
   mapDbCorrespondence,
   mapDbGlobalNote,
-  mapDbLeadToClient,
   mapDbReminder,
   mapDbTask,
 } from "@/lib/crm/map-crm";
 import { mapDbLeadToCrmLead } from "@/lib/crm/map-lead";
+import { getNeedsAttention } from "@/lib/crm/needs-attention";
 import { staffDisplayName } from "@/lib/crm/session";
 import { requireCrmAccess } from "@/lib/crm/staff-access";
 import type {
@@ -21,10 +27,12 @@ import type {
   CrmTask,
   LeadDetails,
   LeadStatus,
+  NeedsAttentionItem,
   WhatsAppInboxRow,
 } from "@/lib/crm/types";
 import {
   correspondence,
+  crmClients,
   crmLeads,
   crmTasks,
   getDb,
@@ -40,6 +48,8 @@ const leadStatusSchema = z.enum([
   "won",
   "lost",
 ]);
+
+export type MutationResult = { ok: true } | { ok: false; error: string };
 
 async function requireCrmUser() {
   const access = await requireCrmAccess();
@@ -232,13 +242,21 @@ export async function getClients(): Promise<CrmClient[]> {
   }
 
   return withCrmDb("getClients", [], async () => {
+    // Existing won leads become durable clients (idempotent).
+    try {
+      await backfillClientsFromWonLeads();
+    } catch (error) {
+      console.error("[CRM] backfillClientsFromWonLeads failed:", error);
+    }
+
     const rows = canViewAllClients
-      ? await db.select().from(crmLeads).where(eq(crmLeads.pipelineStatus, "won"))
+      ? await db.select().from(crmClients).orderBy(desc(crmClients.convertedAt))
       : await db
           .select()
-          .from(crmLeads)
-          .where(and(eq(crmLeads.assignedAdvisor, user.id), eq(crmLeads.pipelineStatus, "won")));
-    return rows.map(mapDbLeadToClient);
+          .from(crmClients)
+          .where(eq(crmClients.assignedAdvisorId, user.id))
+          .orderBy(desc(crmClients.convertedAt));
+    return rows.map(mapDbClientRow);
   });
 }
 
@@ -248,12 +266,85 @@ export async function getClientById(clientId: string): Promise<CrmClient | null>
     return null;
   }
 
-  const access = await assertLeadAccess(clientId);
-  if (!access || access.row.pipelineStatus !== "won") {
+  const { user, canViewAllClients } = await requireCrmUser();
+  const db = getDb();
+  if (!db) {
     return null;
   }
 
-  return mapDbLeadToClient(access.row);
+  return withCrmDb("getClientById", null, async () => {
+    const [row] = await db
+      .select()
+      .from(crmClients)
+      .where(eq(crmClients.id, parsed.data))
+      .limit(1);
+    if (!row) return null;
+    if (!canViewAllClients && row.assignedAdvisorId !== user.id) {
+      return null;
+    }
+    return mapDbClientRow(row);
+  });
+}
+
+export async function convertLeadToClient(leadId: string): Promise<
+  MutationResult & { clientId?: string }
+> {
+  const idParsed = z.string().uuid().safeParse(leadId);
+  if (!idParsed.success) {
+    return { ok: false, error: "Invalid lead." };
+  }
+
+  const access = await assertLeadAccess(leadId);
+  if (!access) {
+    return { ok: false, error: "Lead not found or access denied." };
+  }
+
+  const db = getDb();
+  if (!db) {
+    return { ok: false, error: "Database is not configured." };
+  }
+
+  try {
+    if (access.row.pipelineStatus !== "won") {
+      const payload =
+        access.row.rawPayload &&
+        typeof access.row.rawPayload === "object" &&
+        !Array.isArray(access.row.rawPayload)
+          ? { ...(access.row.rawPayload as Record<string, unknown>) }
+          : {};
+      if (typeof payload.wonAt !== "string") {
+        payload.wonAt = new Date().toISOString();
+      }
+      await db
+        .update(crmLeads)
+        .set({ pipelineStatus: "won", rawPayload: payload })
+        .where(eq(crmLeads.id, leadId));
+    }
+
+    const client = await upsertClientFromLead(leadId);
+    if (!client) {
+      return { ok: false, error: "Could not create client record." };
+    }
+    return { ok: true, clientId: client.id };
+  } catch (error) {
+    console.error("[CRM] convertLeadToClient failed:", error);
+    return { ok: false, error: "Could not convert lead to client." };
+  }
+}
+
+export async function getClientForLead(leadId: string): Promise<CrmClient | null> {
+  const idParsed = z.string().uuid().safeParse(leadId);
+  if (!idParsed.success) return null;
+  const access = await assertLeadAccess(leadId);
+  if (!access) return null;
+  return findClientByLeadId(leadId);
+}
+
+export async function fetchNeedsAttention(): Promise<NeedsAttentionItem[]> {
+  const { user, canViewAllLeads } = await requireCrmUser();
+  return withCrmDb("fetchNeedsAttention", [], () =>
+    getNeedsAttention({ userId: user.id, canViewAll: canViewAllLeads })
+  );
 }
 
 export async function getRecentCorrespondence(
@@ -376,8 +467,6 @@ export async function getWhatsAppInbox(): Promise<WhatsAppInboxRow[]> {
     return [...withMessages, ...withoutMessages];
   });
 }
-
-export type MutationResult = { ok: true } | { ok: false; error: string };
 
 export async function addGlobalNote(content: string): Promise<MutationResult> {
   const trimmed = content.trim();
@@ -556,6 +645,14 @@ export async function updateLeadStatus(
 
     if (updated.length === 0) {
       return { ok: false, error: "Lead not found or access denied." };
+    }
+
+    if (statusParsed.data === "won") {
+      try {
+        await upsertClientFromLead(current.id);
+      } catch (error) {
+        console.error("[CRM] auto-convert won lead failed:", error);
+      }
     }
 
     return { ok: true };

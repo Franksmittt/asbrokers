@@ -10,9 +10,11 @@ import type { LeadDetails } from "@/lib/crm/types";
 export function LeadDetailPageClient({
   details,
   staffName,
+  existingClientId,
 }: {
   details: LeadDetails | null;
   staffName: string;
+  existingClientId?: string | null;
 }) {
   if (!details) {
     return (
@@ -56,6 +58,7 @@ export function LeadDetailPageClient({
           reminders={details.reminders}
           tasks={details.tasks}
           staffName={staffName}
+          existingClientId={existingClientId}
         />
       </LeadDetailGate>
     </div>

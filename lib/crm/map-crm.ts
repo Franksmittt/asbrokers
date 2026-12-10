@@ -67,6 +67,7 @@ export function mapDbGlobalNote(row: typeof globalNotes.$inferSelect): CrmGlobal
   };
 }
 
+/** @deprecated Prefer mapDbClientRow from lib/crm/clients — kept for fallback mapping. */
 export function mapDbLeadToClient(row: typeof crmLeads.$inferSelect): CrmClient {
   const lead = mapDbLeadToCrmLead(row);
   return {
@@ -78,5 +79,8 @@ export function mapDbLeadToClient(row: typeof crmLeads.$inferSelect): CrmClient 
     aum: lead.estimatedCapital,
     assignedAdvisorId: lead.assignedAdvisorId,
     convertedFromLeadId: lead.id,
+    status: "active",
+    notes: lead.intent,
+    area: lead.area,
   };
 }

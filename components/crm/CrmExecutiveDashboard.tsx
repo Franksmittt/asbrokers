@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { fetchExecutiveAiReport } from "@/app/actions/crm-ai";
 import { CrmAiActivityFeed } from "@/components/crm/CrmAiActivityFeed";
 import { CrmCampaignBanner } from "@/components/crm/CrmCampaignBanner";
+import { CrmLeadAdvisorChat } from "@/components/crm/CrmLeadAdvisorChat";
 import { useCrm } from "@/components/crm/CrmContext";
 import type { ExecutiveAiReport } from "@/lib/crm/ai/schemas";
 import { ALBERT_KRUGERSDORP_BIZ_CAMPAIGN, scoreCampaignProgress } from "@/lib/crm/goals";
@@ -66,6 +67,24 @@ export function CrmExecutiveDashboard() {
       </header>
 
       <CrmCampaignBanner progress={campaignProgress} />
+
+      <div className="flex flex-wrap gap-3">
+        <Link
+          href="/crm/attention"
+          className="rounded-xl bg-[#006B6B] px-3.5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+        >
+          Needs attention →
+        </Link>
+        <Link
+          href="/crm/clients"
+          className="rounded-xl border border-[#E5E5E5] bg-white px-3.5 py-2 text-sm font-semibold text-[#1D1D1F] hover:border-[#006B6B]/40"
+        >
+          Clients
+        </Link>
+      </div>
+
+      {canUseAi ? <CrmLeadAdvisorChat /> : null}
+
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
           { label: "Total leads", value: stats.totalLeads },

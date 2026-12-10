@@ -1,4 +1,4 @@
-import { getLeadDetails } from "@/app/actions/crm";
+import { getClientForLead, getLeadDetails } from "@/app/actions/crm";
 import { LeadDetailPageClient } from "@/components/crm/LeadDetailPageClient";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { staffDisplayName } from "@/lib/crm/session";
@@ -22,6 +22,7 @@ export default async function CrmLeadDetailPage({
 }) {
   const { id } = await params;
   const details = await getLeadDetails(id);
+  const existingClient = details ? await getClientForLead(id) : null;
 
   let staffName = "Advisor";
   try {
@@ -36,5 +37,11 @@ export default async function CrmLeadDetailPage({
     console.error("[CRM] lead detail getUser failed:", error);
   }
 
-  return <LeadDetailPageClient details={details} staffName={staffName} />;
+  return (
+    <LeadDetailPageClient
+      details={details}
+      staffName={staffName}
+      existingClientId={existingClient?.id}
+    />
+  );
 }

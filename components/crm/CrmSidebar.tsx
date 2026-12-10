@@ -59,10 +59,18 @@ const PRIMARY_NAV = [
 ] as const;
 
 const LEADS_NAV = [
+  { href: "/crm/attention", label: "Needs attention", icon: LayoutDashboard, exact: false },
   { href: "/crm/leads", label: "Leads", icon: Users, exact: false },
+  { href: "/crm/kanban", label: "Kanban", icon: LayoutDashboard, exact: false },
   { href: "/crm/expired-leads", label: "Expired", icon: Users, exact: false },
   { href: "/crm/clients", label: "Clients", icon: Users, exact: false },
+  { href: "/crm/tasks", label: "Tasks", icon: FileText, exact: false },
   { href: "/crm/whatsapp", label: "WhatsApp", icon: MessageCircle, exact: false },
+] as const;
+
+const ADMIN_NAV = [
+  { href: "/crm/executive", label: "Executive", icon: LayoutDashboard, exact: false },
+  { href: "/crm/goals", label: "Goals", icon: FileText, exact: false },
 ] as const;
 
 function NavItem({
@@ -180,6 +188,31 @@ export function CrmSidebar({
               );
             })}
           </div>
+
+          {isAdmin ? (
+            <div className={cn("my-2 border-t border-[#E5E5E5]", collapsed ? "pt-2" : "pt-3")}>
+              {!collapsed ? (
+                <p className="mb-1 px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#71717a]">
+                  Owner
+                </p>
+              ) : null}
+              {ADMIN_NAV.map(({ href, label, icon, exact }) => {
+                const active = exact
+                  ? pathname === href
+                  : pathname === href || pathname.startsWith(`${href}/`);
+                return (
+                  <NavItem
+                    key={href}
+                    href={href}
+                    label={label}
+                    icon={icon}
+                    active={active}
+                    collapsed={collapsed}
+                  />
+                );
+              })}
+            </div>
+          ) : null}
         </nav>
 
         <div className="space-y-1 border-t border-[#E5E5E5] p-2">

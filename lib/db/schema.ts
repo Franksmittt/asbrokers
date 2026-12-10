@@ -414,6 +414,44 @@ export type CrmAdvisorGoal = typeof crmAdvisorGoals.$inferSelect;
 export type NewCrmAdvisorGoal = typeof crmAdvisorGoals.$inferInsert;
 
 /**
+ * Converted clients — durable relationship records beyond the lead pipeline.
+ * Created when a lead is marked won (or via explicit convert).
+ */
+export const crmClients = pgTable(
+  "crm_clients",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    convertedFromLeadId: uuid("converted_from_lead_id").references(() => crmLeads.id, {
+      onDelete: "set null",
+    }),
+    assignedAdvisorId: uuid("assigned_advisor_id").references(() => authUsers.id, {
+      onDelete: "set null",
+    }),
+    fullName: text("full_name").notNull(),
+    email: text("email").notNull().default(""),
+    phone: text("phone").notNull().default(""),
+    serviceCategory: varchar("service_category", { length: 64 }).notNull(),
+    status: varchar("status", { length: 32 }).notNull().default("active"),
+    aum: integer("aum").notNull().default(0),
+    notes: text("notes").notNull().default(""),
+    area: varchar("area", { length: 80 }),
+    rawPayload: jsonb("raw_payload"),
+    convertedAt: timestamp("converted_at", { withTimezone: true }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("crm_clients_lead_uid").on(table.convertedFromLeadId),
+    index("crm_clients_advisor_idx").on(table.assignedAdvisorId),
+    index("crm_clients_status_idx").on(table.status),
+    index("crm_clients_service_idx").on(table.serviceCategory),
+  ]
+);
+
+export type CrmClientRow = typeof crmClients.$inferSelect;
+export type NewCrmClientRow = typeof crmClients.$inferInsert;
+
+/**
  * Educational course CMS. Content is owner-authored in /studio/courses.
  * v1 app reads/writes an in-memory store; these tables are the production shape.
  */

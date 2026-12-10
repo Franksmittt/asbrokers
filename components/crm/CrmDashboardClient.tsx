@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 
+import { CrmLeadAdvisorChat } from "@/components/crm/CrmLeadAdvisorChat";
 import { useCrm } from "@/components/crm/CrmContext";
 import { SERVICE_LABELS } from "@/lib/crm/types";
 
@@ -32,7 +33,7 @@ function statusLabel(status: string) {
 }
 
 export function CrmDashboardClient() {
-  const { role, visibleLeads } = useCrm();
+  const { role, visibleLeads, canUseAi } = useCrm();
 
   const newLeads = useMemo(
     () => visibleLeads.filter((lead) => lead.status === "new").slice(0, 8),
@@ -97,6 +98,8 @@ export function CrmDashboardClient() {
           </Link>
         </div>
       </section>
+
+      {canUseAi ? <CrmLeadAdvisorChat /> : null}
 
       <section aria-label="Leads" className="rounded-2xl border border-[#E5E5E5] bg-white p-5 shadow-sm sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-3">

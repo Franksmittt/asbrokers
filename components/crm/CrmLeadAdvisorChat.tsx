@@ -15,10 +15,10 @@ type ChatMessage = {
 };
 
 const SUGGESTIONS = [
+  "What needs attention today?",
+  "List our converted clients",
   "Who should I call first today?",
   "Delegate business insurance leads to Johnny",
-  "Move the top lead to contacted on Kanban",
-  "Which leads should Johnny handle?",
 ];
 
 const UUID_IN_TEXT =
@@ -105,7 +105,8 @@ export function CrmLeadAdvisorChat() {
             Gemini · Albert&apos;s executive assistant
           </p>
           <p className="mt-1 text-sm text-[#52525b]">
-            Ask questions, move Kanban stages, delegate to Johnny, reschedule calls, or send WhatsApp, Albert only.
+            Secure AI on your CRM data — outstanding work, clients, Kanban, tasks, WhatsApp. Albert
+            only. No Slack required.
           </p>
         </div>
         <span className="rounded-full bg-[#E8F3F3] px-2.5 py-1 text-[10px] font-medium text-[#006B6B]">
@@ -116,7 +117,8 @@ export function CrmLeadAdvisorChat() {
       <div className="mb-3 flex max-h-72 flex-col gap-3 overflow-y-auto rounded-lg border border-[#E5E5E5] bg-white p-3">
         {messages.length === 0 ? (
           <p className="text-sm text-[#52525b]">
-            Try: &ldquo;Delegate the business insurance lead to Johnny&rdquo; or &ldquo;Move [lead name] to qualified.&rdquo;
+            Try: &ldquo;What needs attention today?&rdquo; or &ldquo;Convert this won lead to a
+            client.&rdquo;
           </p>
         ) : (
           messages.map((msg) => (

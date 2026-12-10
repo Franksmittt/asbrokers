@@ -102,3 +102,32 @@ export async function findClientByLeadId(leadId: string): Promise<CrmClient | nu
     .limit(1);
   return row ? mapDbClientRow(row) : null;
 }
+
+/**
+ * Ensure every won pipeline lead has a crm_clients row.
+ * Safe to call often — skips leads that already converted.
+ */
+export async function backfillClientsFromWonLeads(): Promise<number> {
+  const db = getDb();
+  if (!db) return 0;
+
+  const won = await db.select({ id: crmLeads.id }).from(crmLeads).where(eq(crmLeads.pipelineStatus, "won"));
+  if (won.length === 0) return 0;
+
+  const existing = await db
+    .select({ leadId: crmClients.convertedFromLeadId })
+    .from(crmClients);
+  const have = new Set(
+    existing
+      .map((row) => row.leadId)
+      .filter((id): id is string => typeof id === "string" && id.length > 0)
+  );
+
+  let created = 0;
+  for (const row of won) {
+    if (have.has(row.id)) continue;
+    const client = await upsertClientFromLead(row.id);
+    if (client) created += 1;
+  }
+  return created;
+}

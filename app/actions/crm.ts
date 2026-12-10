@@ -4,6 +4,7 @@ import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import {
+  backfillClientsFromWonLeads,
   findClientByLeadId,
   mapDbClientRow,
   upsertClientFromLead,
@@ -241,6 +242,13 @@ export async function getClients(): Promise<CrmClient[]> {
   }
 
   return withCrmDb("getClients", [], async () => {
+    // Existing won leads become durable clients (idempotent).
+    try {
+      await backfillClientsFromWonLeads();
+    } catch (error) {
+      console.error("[CRM] backfillClientsFromWonLeads failed:", error);
+    }
+
     const rows = canViewAllClients
       ? await db.select().from(crmClients).orderBy(desc(crmClients.convertedAt))
       : await db

@@ -26,6 +26,7 @@ const serverOnlyPath = require.resolve("server-only");
 require.cache[serverOnlyPath] = {
   id: serverOnlyPath,
   filename: serverOnlyPath,
+  path: serverOnlyPath,
   loaded: true,
   exports: {},
   children: [],
@@ -33,7 +34,7 @@ require.cache[serverOnlyPath] = {
   parent: null,
   isPreloading: false,
   require,
-} as NodeModule;
+} as unknown as NodeModule;
 
 const DEMO_TAG = "[E2E DEMO]";
 const KEEP_DEMO = process.env.KEEP_DEMO === "1" || process.env.KEEP_DEMO === "true";
@@ -55,10 +56,11 @@ async function main() {
   const { agentListOutstandingWork } = await import("../lib/crm/ai/crm-agent-mutations");
 
   const ALBERT_ID = CRM_PIN_SUPERUSER_ID;
-  const db = getDb();
-  if (!db) {
+  const maybeDb = getDb();
+  if (!maybeDb) {
     throw new Error("DATABASE_URL missing — cannot prove CRM against Postgres");
   }
+  const db: NonNullable<ReturnType<typeof getDb>> = maybeDb;
 
   async function cleanupDemo() {
     const demoLeads = await db

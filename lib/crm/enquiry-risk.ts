@@ -1,6 +1,15 @@
 import { guessPhoneCountryCode, phoneLooksSouthAfrican } from "@/lib/validations/phone";
 import type { RequestGeo } from "@/lib/request-geo";
 
+export {
+  SOUTH_AFRICA_ONLY_ENQUIRY_MESSAGE,
+  internationalEnquiriesAllowed,
+  isForeignEnquiryGeo,
+  isSouthAfricaCountry,
+  shouldBlockPublicEnquiry,
+  shouldNotifyStaffOfEnquiry,
+} from "@/lib/crm/enquiry-geo-policy";
+
 /** Minimum human fill time before submit (ms). */
 export const MIN_FORM_FILL_MS = 2500;
 

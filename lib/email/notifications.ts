@@ -1,7 +1,11 @@
 import type { EnquirySubmissionMeta } from "@/lib/crm/enquiry-risk";
+import { shouldNotifyStaffOfEnquiry } from "@/lib/crm/enquiry-geo-policy";
+import { getRequestGeo } from "@/lib/request-geo";
 import { sendEmail, getStaffNotifyEmails, isResendConfigured } from "@/lib/email/resend";
 
-export type StaffNotifyResult = { ok: true; id?: string } | { ok: false; error: string };
+export type StaffNotifyResult =
+  | { ok: true; id?: string; skipped?: boolean }
+  | { ok: false; error: string };
 
 const BRAND_FOOTER =
   "<p style='color:#888;font-size:12px;margin-top:24px'>AS Brokers CC · FSP 17273 · Krugersdorp</p>";
@@ -22,6 +26,11 @@ export async function notifyStaffContactEnquiry(payload: {
 }): Promise<StaffNotifyResult> {
   if (!isResendConfigured()) {
     return { ok: false, error: "RESEND_API_KEY not configured" };
+  }
+
+  // Quiet staff inboxes: foreign / high-risk international spam stays out of email.
+  if (!shouldNotifyStaffOfEnquiry({ submission: payload.submission })) {
+    return { ok: true, skipped: true };
   }
 
   const geoBits = [
@@ -142,6 +151,16 @@ export async function notifyStaffLead(
 ): Promise<StaffNotifyResult> {
   if (!isResendConfigured()) {
     return { ok: false, error: "RESEND_API_KEY not configured" };
+  }
+
+  // Same ZA-only inbox rule for callback / calculator / course / blueprint leads.
+  try {
+    const geo = await getRequestGeo();
+    if (!shouldNotifyStaffOfEnquiry({ country: geo.country })) {
+      return { ok: true, skipped: true };
+    }
+  } catch {
+    /* headers unavailable — fall through and send */
   }
 
   const rows = Object.entries(fields)

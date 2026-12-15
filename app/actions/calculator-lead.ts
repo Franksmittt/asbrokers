@@ -4,9 +4,14 @@ import {
   calculatorLeadSchema,
   type CalculatorLeadActionState,
 } from "@/lib/validations/schema";
+import {
+  shouldBlockPublicEnquiry,
+  SOUTH_AFRICA_ONLY_ENQUIRY_MESSAGE,
+} from "@/lib/crm/enquiry-geo-policy";
 import { notifyStaffLead } from "@/lib/email/notifications";
 import { insertCrmLead } from "@/lib/crm/insert-lead";
 import type { ServiceCategory } from "@/lib/crm/types";
+import { getRequestGeo } from "@/lib/request-geo";
 import { WHATSAPP_DISPLAY } from "@/lib/whatsapp";
 
 const SUBMIT_ERROR = `We could not send your details right now. Please try again or WhatsApp us on ${WHATSAPP_DISPLAY}.`;
@@ -65,6 +70,11 @@ export async function submitCalculatorLead(
   const payload = parsed.data;
   if (payload.website && String(payload.website).length > 0) {
     return { success: true, message: "Thank you. We'll be in touch." };
+  }
+
+  const geo = await getRequestGeo();
+  if (shouldBlockPublicEnquiry(geo)) {
+    return { success: false, message: SOUTH_AFRICA_ONLY_ENQUIRY_MESSAGE };
   }
 
   const calculatorPath = payload.calculatorPath ?? "";

@@ -1,8 +1,13 @@
 "use server";
 
+import {
+  shouldBlockPublicEnquiry,
+  SOUTH_AFRICA_ONLY_ENQUIRY_MESSAGE,
+} from "@/lib/crm/enquiry-geo-policy";
 import { insertCrmLead } from "@/lib/crm/insert-lead";
 import { getLeadAttribution } from "@/lib/crm/lead-attribution";
 import { notifyStaffLead } from "@/lib/email/notifications";
+import { getRequestGeo } from "@/lib/request-geo";
 import {
   CALLBACK_SOURCES,
   callbackLeadSchema,
@@ -38,6 +43,11 @@ export async function requestCallback(
   // Honeypot: report success without storing anything.
   if (parsed.data.website) {
     return { success: true };
+  }
+
+  const geo = await getRequestGeo();
+  if (shouldBlockPublicEnquiry(geo)) {
+    return { success: false, message: SOUTH_AFRICA_ONLY_ENQUIRY_MESSAGE };
   }
 
   const config = CALLBACK_SOURCES[parsed.data.source];

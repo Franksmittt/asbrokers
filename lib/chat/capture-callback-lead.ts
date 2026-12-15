@@ -1,8 +1,13 @@
 import "server-only";
 
+import {
+  shouldBlockPublicEnquiry,
+  SOUTH_AFRICA_ONLY_ENQUIRY_MESSAGE,
+} from "@/lib/crm/enquiry-geo-policy";
 import { insertCrmLead } from "@/lib/crm/insert-lead";
 import type { ServiceCategory } from "@/lib/crm/types";
 import { notifyStaffLead } from "@/lib/email/notifications";
+import { getRequestGeo } from "@/lib/request-geo";
 import {
   chatCallbackLeadSchema,
   type ChatCallbackLeadInput,
@@ -54,6 +59,15 @@ export async function captureCallbackLead(
   }
 
   const data: ChatCallbackLeadInput = parsed.data;
+
+  const geo = await getRequestGeo();
+  if (shouldBlockPublicEnquiry(geo)) {
+    return {
+      ok: false,
+      message: SOUTH_AFRICA_ONLY_ENQUIRY_MESSAGE,
+    };
+  }
+
   const interest = data.interest ?? "general_callback";
   const serviceCategory = INTEREST_TO_SERVICE[interest];
   const interestLabel = INTEREST_LABEL[interest];

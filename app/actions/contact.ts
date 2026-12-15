@@ -12,6 +12,8 @@ import { getLeadAttribution } from "@/lib/crm/lead-attribution";
 import {
   buildEnquirySubmissionMeta,
   isSuspiciouslyFastSubmission,
+  shouldBlockPublicEnquiry,
+  SOUTH_AFRICA_ONLY_ENQUIRY_MESSAGE,
 } from "@/lib/crm/enquiry-risk";
 import { consumeEnquiryRateLimit } from "@/lib/crm/enquiry-rate-limit";
 import {
@@ -91,6 +93,11 @@ export async function submitContactEnquiry(
   }
 
   const geo = await getRequestGeo();
+  // Soft geo-gate: site stays public; only SA IPs may open enquiries online.
+  if (shouldBlockPublicEnquiry(geo)) {
+    return { success: false, message: SOUTH_AFRICA_ONLY_ENQUIRY_MESSAGE };
+  }
+
   const rate = await consumeEnquiryRateLimit(geo.ip);
   if (!rate.allowed) {
     return { success: false, message: RATE_LIMIT_MESSAGE };

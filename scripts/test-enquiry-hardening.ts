@@ -10,6 +10,11 @@ import {
   buildEnquirySubmissionMeta,
   isSuspiciouslyFastSubmission,
 } from "../lib/crm/enquiry-risk";
+import {
+  shouldBlockPublicEnquiry,
+  shouldNotifyStaffOfEnquiry,
+  SOUTH_AFRICA_ONLY_ENQUIRY_MESSAGE,
+} from "../lib/crm/enquiry-geo-policy";
 import { contactFormSchema } from "../lib/validations/schema";
 import {
   guessPhoneCountryCode,
@@ -90,5 +95,35 @@ describe("risk + timing", () => {
   it("detects suspiciously fast submissions", () => {
     assert.equal(isSuspiciouslyFastSubmission(Date.now() - 500), true);
     assert.equal(isSuspiciouslyFastSubmission(Date.now() - 10_000), false);
+  });
+});
+
+describe("ZA-only enquiry geo policy", () => {
+  it("blocks known foreign countries but allows ZA and unknown", () => {
+    assert.equal(shouldBlockPublicEnquiry({ country: "US" }), true);
+    assert.equal(shouldBlockPublicEnquiry({ country: "GB" }), true);
+    assert.equal(shouldBlockPublicEnquiry({ country: "ZA" }), false);
+    assert.equal(shouldBlockPublicEnquiry({ country: null }), false);
+    assert.match(SOUTH_AFRICA_ONLY_ENQUIRY_MESSAGE, /South Africa/);
+  });
+
+  it("suppresses staff email for foreign submissions", () => {
+    assert.equal(shouldNotifyStaffOfEnquiry({ country: "US" }), false);
+    assert.equal(shouldNotifyStaffOfEnquiry({ country: "ZA" }), true);
+    assert.equal(
+      shouldNotifyStaffOfEnquiry({
+        submission: {
+          country: "US",
+          riskFlags: [
+            {
+              code: "international_ip",
+              severity: "medium",
+              message: "Foreign IP",
+            },
+          ],
+        },
+      }),
+      false
+    );
   });
 });
